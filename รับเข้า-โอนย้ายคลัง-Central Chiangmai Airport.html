@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>รับเข้า / โอนย้ายคลัง</title>
+<style>
+:root{--ink:#111;--bg:#fff;--acc:#E8341C;--mute:#6b6b6b;--line:#d9d9d9;--ok:#1d7a3a;--warn:#b26a00}
+*{box-sizing:border-box}body{margin:0;font-family:"Sarabun","Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif;color:var(--ink);background:#f4f4f2;font-size:16px}
+header{background:var(--ink);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header b{font-size:17px}header small{opacity:.75;display:block;font-size:12px}
+main{max-width:760px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--bg);border:2px solid var(--ink);padding:14px;display:flex;flex-direction:column;gap:12px}
+label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+input,select,textarea{font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--ink);border-radius:0;background:#fff;width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;font-weight:700;cursor:pointer;border:2px solid var(--ink);background:#fff;padding:11px 14px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.45;cursor:default}
+.seg{display:flex;border:1.5px solid var(--ink)}.seg button{border:0;flex:1;padding:9px 6px;font-size:14px}.seg button.on{background:var(--ink);color:#fff}
+.hits{border:1.5px solid var(--ink);border-top:0;max-height:260px;overflow:auto}.hits div{padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer}.hits div:active,.hits div:hover{background:#fde7e3}
+.hits small{color:var(--mute);display:block;font-size:12px}
+.ln{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}.ln b{font-size:15px}.ln small{color:var(--mute);display:block}
+.x{border:0;padding:4px 10px;color:var(--acc);font-size:20px;background:none}
+.msg{padding:10px 12px;border:2px solid var(--ink);font-size:14px}.msg.err{border-color:var(--acc);color:var(--acc)}.msg.ok{border-color:var(--ok);color:var(--ok)}
+.tabs{display:flex;gap:0;border:2px solid var(--ink);background:#fff}.tabs button{flex:1;border:0}.tabs button.on{background:var(--ink);color:#fff}
+.doc{border:1.5px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:4px;background:#fff}
+.st{font-size:12px;font-weight:700;padding:2px 8px;display:inline-block}.st.pending{background:#fff3d6;color:var(--warn)}.st.full{background:#dff3e5;color:var(--ok)}.st.short{background:#ffe3c4;color:#9a4a00}.st.rejected{background:#fde2dd;color:var(--acc)}
+.hide{display:none!important}.mute{color:var(--mute);font-size:13px}
+</style></head><body>
+<header><div><b>ตรวจรับของ · รับซื้อเข้า / โอนระหว่างคลัง</b><small id="hStore"></small></div><button id="bOut" class="hide" style="background:none;color:#fff;border-color:#fff;padding:6px 10px;font-size:13px">ออก</button></header>
+<main>
+<section id="vLogin" class="card">
+  <b>เข้าสู่ระบบผู้บันทึก</b>
+  <label>ชื่อผู้บันทึก<select id="lName"><option value="">กำลังโหลดรายชื่อ…</option></select></label>
+  <label>PIN<input id="lPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••"></label>
+  <button id="bLogin" class="pri">เข้าสู่ระบบ</button>
+  <div id="lMsg" class="msg hide"></div>
+</section>
+<section id="vApp" class="hide" style="display:flex;flex-direction:column;gap:14px">
+  <div class="tabs"><button id="tNew" class="on">บันทึกใบใหม่</button><button id="tMine">ใบของฉัน</button></div>
+  <div id="pNew" class="card">
+    <div class="seg" id="fKind"><button data-k="rcv">รับซื้อเข้าคลัง</button><button data-k="xfer">โอนระหว่างคลัง</button></div>
+    <div class="row"><label id="lDate">วันที่<input id="fDate" type="date"></label><label>ผู้บันทึก<input id="fBy" disabled></label></div>
+    <div class="row" id="rSup"><label>ผู้ขาย / ร้านที่ส่งของ<input id="fSup" list="supList" placeholder="เช่น แม็คโคร, กาดสด" autocomplete="off"><datalist id="supList"></datalist></label><label>เลขที่บิล / ใบส่งของ (ถ้ามี)<input id="fRef" placeholder="เช่น IV69120709"></label></div>
+    <div class="row"><label id="lFrom">จากคลัง (ต้นทาง)<select id="fFrom"></select></label><label id="lTo">ไปคลัง (ปลายทาง)<select id="fTo"></select></label></div>
+    <label>ค้นหาวัตถุดิบ (ชื่อหรือรหัส)<input id="fQ" placeholder="เช่น หมู หรือ F07" autocomplete="off"></label>
+    <div id="fHits" class="hits hide"></div>
+    <div id="fPick" class="hide" style="border:1.5px solid var(--ink);padding:10px;display:flex;flex-direction:column;gap:10px">
+      <b id="pName"></b>
+      <div class="row" style="align-items:end"><label>จำนวน<input id="pQty" type="text" inputmode="decimal" placeholder="0"></label><div class="seg" id="pUnits"></div></div>
+      <div class="mute" id="pConv"></div>
+      <button id="bAdd">+ เพิ่มรายการ</button>
+    </div>
+    <div><b>รายการในใบโอน</b> <span class="mute" id="nLines">(ยังไม่มี)</span><div id="fLines"></div></div>
+    <label>หมายเหตุ<input id="fNote" maxlength="300" placeholder="เช่น ของมาไม่ครบ · เติมของหน้าร้านช่วงเย็น"></label>
+    <button id="bSend" class="pri" disabled>ส่งใบโอน (รอคลังปลายทางตรวจรับ)</button>
+    <div id="fMsg" class="msg hide"></div>
+  </div>
+  <div id="pMine" class="card hide">
+    <div class="row"><input id="mQ" placeholder="ค้นหา เลขที่ / วัตถุดิบ / คลัง"><div class="seg" id="mSt"></div></div>
+    <div id="mList" style="display:flex;flex-direction:column;gap:8px"></div>
+    <button id="bReload">โหลดใหม่</button>
+  </div>
+</section>
+</main>
+<script>
+const C={"url":"https://xphpprjizvygjcbhugea.supabase.co","key":"sb_publishable_NbMlkQ2B00g-9HvcetE1qg_9Lf8R-Ix","store":"สาขา01","storeName":"Central Chiangmai Airport","whs":[{"id":"W1","name":"หน้าร้าน"},{"id":"W2","name":"คลังแอร์พอร์ต"},{"id":"W3","name":"คลังชมจันทร์"}]};
+const $=id=>document.getElementById(id);
+let S={name:'',pin:'',ings:[],whs:C.whs||[],sups:[],kind:'rcv',lines:[],pick:null,u:'uu',mine:[],mst:'all'};
+const whName=id=>{if(String(id||'').startsWith('SUP:'))return 'ผู้ขาย: '+String(id).slice(4);const w=(S.whs||[]).find(x=>x.id===id);return w?w.name:id;};
+const nf=(v,d)=>(+v||0).toLocaleString('th-TH',{maximumFractionDigits:d==null?2:d});
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function hdr(){const k=String(C.key||'').trim();const h={apikey:k,'Content-Type':'application/json'};if(!k.startsWith('sb_'))h.Authorization='Bearer '+k;return h;}
+async function rpc(fn,args){const r=await fetch(String(C.url).replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:hdr(),body:JSON.stringify(args)});const t=await r.text();if(!r.ok){let m=t;try{m=JSON.parse(t).message||t;}catch(e){}throw new Error(m);}return t?JSON.parse(t):null;}
+function show(el,txt,kind){el.textContent=txt;el.className='msg'+(kind?' '+kind:'');el.classList.toggle('hide',!txt);}
+function errTxt(e){const t=String(e&&e.message||e);if(/locked/i.test(t))return 'ใส่ PIN ผิดหลายครั้ง ระบบล็อก 10 นาที';if(/Failed to fetch|NetworkError/i.test(t))return 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ต';if(/fc_xfer|does not exist/i.test(t))return 'ยังไม่ได้ติดตั้งระบบโอนย้ายบน Supabase — แจ้งผู้จัดการ';return t.slice(0,160);}
+$('hStore').textContent=(C.storeName||C.store||'')+' · ข้อมูลส่งตรงถึงผู้จัดการ';
+async function loadNames(){try{const n=await rpc('fc_xfer_names',{p_store:C.store});const last=localStorage.getItem('xfer.lastName')||'';$('lName').innerHTML='<option value="">— เลือกชื่อ —</option>'+(n||[]).map(x=>'<option'+(x===last?' selected':'')+'>'+esc(x)+'</option>').join('');if(!(n||[]).length)show($('lMsg'),'ยังไม่มีรายชื่อผู้บันทึก — ให้ผู้จัดการเพิ่มชื่อและ PIN ในหน้า 07D','err');}catch(e){$('lName').innerHTML='<option value="">โหลดรายชื่อไม่ได้</option>';show($('lMsg'),errTxt(e),'err');}}
+$('bLogin').onclick=async()=>{const name=$('lName').value,pin=$('lPin').value.trim();if(!name||!pin){show($('lMsg'),'เลือกชื่อและใส่ PIN','err');return;}$('bLogin').disabled=true;show($('lMsg'),'กำลังตรวจสอบ…');try{const r=await rpc('fc_xfer_login',{p_store:C.store,p_name:name,p_pin:pin});if(!r||!r.ok){show($('lMsg'),'PIN ไม่ถูกต้อง','err');return;}S.name=name;S.pin=pin;S.ings=r.ings||[];if(r.cfg&&Array.isArray(r.cfg.whs)&&r.cfg.whs.length)S.whs=r.cfg.whs.filter(w=>!w.off);S.sups=(r.cfg&&Array.isArray(r.cfg.sups))?r.cfg.sups:[];localStorage.setItem('xfer.lastName',name);start();}catch(e){show($('lMsg'),errTxt(e),'err');}finally{$('bLogin').disabled=false;}};
+$('lPin').addEventListener('keydown',e=>{if(e.key==='Enter')$('bLogin').click();});
+$('bOut').onclick=()=>{S.pin='';S.lines=[];$('vApp').classList.add('hide');$('vLogin').classList.remove('hide');$('bOut').classList.add('hide');$('lPin').value='';};
+function start(){$('vLogin').classList.add('hide');$('vApp').classList.remove('hide');$('vApp').style.display='flex';$('bOut').classList.remove('hide');$('fBy').value=S.name;const t=new Date();$('fDate').value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');const o=S.whs.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>').join('');$('fFrom').innerHTML=o;$('fTo').innerHTML=o;const fr=S.whs.find(w=>w.id!=='W1')||S.whs[0];if(fr)$('fFrom').value=fr.id;const to=S.whs.find(w=>w.id==='W1')||S.whs[1];if(to)$('fTo').value=to.id;$('supList').innerHTML=S.sups.map(v=>'<option value="'+esc(v)+'">').join('');setKind(S.kind);renderLines();}
+function setKind(k){S.kind=k;[...$('fKind').children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));const r=k==='rcv';$('rSup').classList.toggle('hide',!r);$('lFrom').classList.toggle('hide',r);$('lTo').firstChild.textContent=r?'รับเข้าคลัง':'ไปคลัง (ปลายทาง)';$('lDate').firstChild.textContent=r?'วันที่รับของ':'วันที่โอน';$('bSend').textContent=r?'ส่งใบรับซื้อเข้า (รอตรวจรับ)':'ส่งใบโอน (รอคลังปลายทางตรวจรับ)';}
+$('fKind').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setKind(b.dataset.k);};
+const tab=k=>{$('tNew').classList.toggle('on',k==='new');$('tMine').classList.toggle('on',k==='mine');$('pNew').classList.toggle('hide',k!=='new');$('pMine').classList.toggle('hide',k!=='mine');if(k==='mine')loadMine();};
+$('tNew').onclick=()=>tab('new');$('tMine').onclick=()=>tab('mine');
+const norm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
+$('fQ').oninput=()=>{const q=norm($('fQ').value);const h=$('fHits');if(!q){h.classList.add('hide');return;}const hits=S.ings.filter(i=>norm(i.name).includes(q)||norm(i.id).includes(q)).slice(0,30);h.innerHTML=hits.length?hits.map(i=>'<div data-id="'+esc(i.id)+'">'+esc(i.id)+' · '+esc(i.name)+'<small>'+esc(i.cat||'')+' · หน่วยใช้ '+esc(i.uu||'')+(i.cu&&i.cu!==i.uu?' · หน่วยนับ '+esc(i.cu):'')+'</small></div>').join(''):'<div class="mute">ไม่พบ "'+esc($('fQ').value)+'"</div>';h.classList.remove('hide');};
+$('fHits').onclick=e=>{const d=e.target.closest('[data-id]');if(!d)return;const i=S.ings.find(x=>x.id===d.dataset.id);if(!i)return;S.pick=i;S.u=(i.cu&&i.cu!==i.uu)?'cu':'uu';$('fHits').classList.add('hide');$('fQ').value='';$('pName').textContent=i.id+' · '+i.name;$('pQty').value='';$('fPick').classList.remove('hide');units();$('pQty').focus();};
+function factor(i,u){const m=+i.m||1,n=+i.n||1;return u==='pu'?m*n:u==='cu'?m:1;}
+function ulab(i,u){return u==='pu'?(i.pu||i.cu):u==='cu'?i.cu:i.uu;}
+function units(){const i=S.pick;if(!i)return;const us=['uu'];if(i.cu&&i.cu!==i.uu)us.unshift('cu');if(i.pu&&i.pu!==i.cu&&(+i.n||1)!==1)us.unshift('pu');$('pUnits').innerHTML=us.map(u=>'<button data-u="'+u+'" class="'+(u===S.u?'on':'')+'">'+esc(ulab(i,u))+'</button>').join('');conv();}
+$('pUnits').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;S.u=b.dataset.u;units();};
+function conv(){const i=S.pick;const q=parseFloat(String($('pQty').value).replace(/,/g,''))||0;$('pConv').textContent=i&&S.u!=='uu'&&q>0?'= '+nf(q*factor(i,S.u))+' '+i.uu:'';}
+$('pQty').oninput=conv;$('pQty').addEventListener('keydown',e=>{if(e.key==='Enter')$('bAdd').click();});
+$('bAdd').onclick=()=>{const i=S.pick;const q=parseFloat(String($('pQty').value).replace(/,/g,''));if(!i||!(q>0)){$('pQty').focus();return;}S.lines.push({id:i.id,name:i.name,qty:q,u:S.u,unit:ulab(i,S.u),q:q*factor(i,S.u),uu:i.uu});S.pick=null;$('fPick').classList.add('hide');renderLines();$('fQ').focus();};
+function renderLines(){$('fLines').innerHTML=S.lines.map((l,k)=>'<div class="ln"><div><b>'+esc(l.id)+' · '+esc(l.name)+'</b><small>'+nf(l.qty)+' '+esc(l.unit)+(l.u!=='uu'?' = '+nf(l.q)+' '+esc(l.uu):'')+'</small></div><button class="x" data-k="'+k+'" aria-label="ลบ">×</button></div>').join('');$('nLines').textContent=S.lines.length?'('+S.lines.length+' รายการ)':'(ยังไม่มี)';$('bSend').disabled=!S.lines.length;}
+$('fLines').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;S.lines.splice(+b.dataset.k,1);renderLines();};
+$('bSend').onclick=async()=>{const rcv=S.kind==='rcv';const sup=$('fSup').value.trim(),ref=$('fRef').value.trim();const from=rcv?'SUP:'+sup:$('fFrom').value,to=$('fTo').value;if(rcv&&!sup){show($('fMsg'),'ใส่ชื่อผู้ขาย / ร้านที่ส่งของ','err');$('fSup').focus();return;}if(!rcv&&from===to){show($('fMsg'),'คลังต้นทางและปลายทางต้องไม่ใช่คลังเดียวกัน','err');return;}$('bSend').disabled=true;show($('fMsg'),'กำลังส่ง…');try{const r=await rpc('fc_xfer_submit',{p_store:C.store,p_name:S.name,p_pin:S.pin,p_doc:{date:$('fDate').value,from,to,note:(rcv&&ref?'[REF:'+ref.replace(/[\]\[]/g,'')+'] ':'')+$('fNote').value.trim(),lines:S.lines}});if(!r||!r.ok){show($('fMsg'),r&&r.err==='pin'?'PIN ไม่ถูกต้อง เข้าสู่ระบบใหม่':'ส่งไม่สำเร็จ ('+(r&&r.err||'')+')','err');return;}show($('fMsg'),'ส่งแล้ว เลขที่ '+r.no+' · '+whName(from)+' → '+whName(to)+' · '+S.lines.length+' รายการ · รอตรวจรับ','ok');S.lines=[];$('fNote').value='';$('fRef').value='';renderLines();}catch(e){show($('fMsg'),errTxt(e),'err');}finally{$('bSend').disabled=!S.lines.length;}};
+const ST={all:'ทั้งหมด',pending:'รอตรวจรับ',full:'รับครบ',short:'รับไม่ครบ',rejected:'ไม่รับ'};
+const rqOf=l=>l.rq!=null?+l.rq:(+l.q||0);const skey=r=>r.status==='pending'?'pending':r.status==='rejected'?'rejected':((r.lines||[]).every(l=>Math.abs(rqOf(l)-(+l.q||0))<1e-6)?'full':'short');
+$('mSt').innerHTML=Object.entries(ST).map(([k,v])=>'<button data-s="'+k+'">'+v+'</button>').join('');
+$('mSt').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;S.mst=b.dataset.s;renderMine();};
+$('mQ').oninput=renderMine;$('bReload').onclick=loadMine;
+async function loadMine(){$('mList').innerHTML='<div class="mute">กำลังโหลด…</div>';try{const r=await rpc('fc_xfer_mine',{p_store:C.store,p_name:S.name,p_pin:S.pin});S.mine=(r&&r.rows)||[];renderMine();}catch(e){$('mList').innerHTML='<div class="msg err">'+esc(errTxt(e))+'</div>';}}
+function renderMine(){[...$('mSt').children].forEach(b=>b.classList.toggle('on',b.dataset.s===S.mst));const q=norm($('mQ').value);const rows=S.mine.filter(r=>(S.mst==='all'||skey(r)===S.mst)&&(!q||norm(r.no+whName(r.from_wh)+whName(r.to_wh)+(r.lines||[]).map(l=>l.id+l.name).join('')).includes(q)));$('mList').innerHTML=rows.length?rows.map(r=>'<div class="doc"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(r.no)+'</b><span class="st '+skey(r)+'">'+ST[skey(r)]+'</span></div><span class="mute">'+esc(r.doc_date)+' · '+esc(whName(r.from_wh))+' → '+esc(whName(r.to_wh))+'</span><span>'+(r.lines||[]).map(l=>esc(l.name)+' '+nf(l.qty)+' '+esc(l.unit)+(l.rqty!=null&&Math.abs(+l.rqty-(+l.qty))>1e-9?' (รับจริง '+nf(l.rqty)+')':'')).join(' · ')+'</span>'+(r.note?'<span class="mute">หมายเหตุ: '+esc(r.note).replace(/^\[REF:([^\]]*)\]\s*/,'อ้างอิง $1 · ')+'</span>':'')+(r.appr_note?'<span class="mute">ผลตรวจรับ: '+esc(r.appr_note)+'</span>':'')+'</div>').join(''):'<div class="mute">ไม่มีรายการ</div>';}
+loadNames();
+</script></body></html>
